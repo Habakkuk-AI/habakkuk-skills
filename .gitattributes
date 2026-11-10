@@ -1,0 +1,2 @@
+# The same bytes on every machine: the tree hash covers file contents.
+* text=auto eol=lf

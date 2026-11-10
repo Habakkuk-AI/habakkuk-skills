@@ -1,0 +1,62 @@
+name: validate
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Nothing here writes to the repository or reads a secret that a pull
+# request from a fork could reach.
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The full history: entries for packages kept here name a commit.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Habakkuk itself does the checking, so the directory can never
+      # disagree with what an install would do. Until the engine repository
+      # is public, set the ENGINE_READ_TOKEN secret (read access to it);
+      # pull requests from forks cannot be checked before then.
+      - uses: actions/checkout@v7
+        with:
+          repository: habakkuk-ai/habakkuk
+          ref: main
+          path: .engine
+          token: ${{ secrets.ENGINE_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .engine/go.mod
+          cache-dependency-path: .engine/go.sum
+      - name: Build habakkuk
+        run: cd .engine && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/habakkuk" ./cmd/habakkuk
+
+      # A pull request is checked by the checker on its base branch, so it
+      # cannot pass by editing the checker.
+      - name: Pick the checker
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/registry.py" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/registry.py" > "$RUNNER_TEMP/registry.py"
+          else
+            cp scripts/registry.py "$RUNNER_TEMP/registry.py"
+          fi
+
+      - name: Check the index and every package
+        env:
+          HABAKKUK_BIN: ${{ runner.temp }}/habakkuk
+          # Lifts GitHub's anonymous rate limit when Habakkuk fetches sources.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 "$RUNNER_TEMP/registry.py" --root "$GITHUB_WORKSPACE" check
