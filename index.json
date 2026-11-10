@@ -1,5 +1,82 @@
 {
   "version": 1,
-  "skills": [],
+  "skills": [
+    {
+      "name": "appointment-reminders",
+      "description": "Confirms bookings, reminds customers before their appointment and follows up on no-shows.",
+      "author": "Habakkuk",
+      "source": "github:habakkuk-ai/habakkuk-skills/skills/appointment-reminders@808f5e267dbad64f2d2f2dc8c298b741859471c8",
+      "sha256": "42db02148ba805cf59e50576c07f0e33f97934dc030f21da70bfa2ae588d6247",
+      "tags": [
+        "bookings",
+        "calendar",
+        "customers",
+        "reminders"
+      ]
+    },
+    {
+      "name": "customer-reply",
+      "description": "Answers customer messages about prices, hours, bookings and problems in the owner's voice, and knows when to hand over.",
+      "author": "Habakkuk",
+      "source": "github:habakkuk-ai/habakkuk-skills/skills/customer-reply@808f5e267dbad64f2d2f2dc8c298b741859471c8",
+      "sha256": "cba9694ff070b64dedcb0bf5023327d80e424251152512015dd23035c8601fba",
+      "tags": [
+        "customers",
+        "support",
+        "whatsapp",
+        "email"
+      ]
+    },
+    {
+      "name": "invoice-chaser",
+      "description": "Chases unpaid invoices with polite, firm reminders, step by step, and keeps track of who was asked.",
+      "author": "Habakkuk",
+      "source": "github:habakkuk-ai/habakkuk-skills/skills/invoice-chaser@808f5e267dbad64f2d2f2dc8c298b741859471c8",
+      "sha256": "82c56f676478a372ba6f730fc2490ca28ed39f6e0e00e7c65129d574a945bded",
+      "tags": [
+        "invoices",
+        "payments",
+        "money",
+        "reminders"
+      ]
+    },
+    {
+      "name": "quote-builder",
+      "description": "Turns a job description into a clear, itemised quote or estimate a customer can say yes to.",
+      "author": "Habakkuk",
+      "source": "github:habakkuk-ai/habakkuk-skills/skills/quote-builder@808f5e267dbad64f2d2f2dc8c298b741859471c8",
+      "sha256": "e55f289a1e668d637f2891132dad98718340814cdc0702c12fab5c2e2a4ca5ce",
+      "tags": [
+        "quotes",
+        "sales",
+        "pricing",
+        "money"
+      ]
+    },
+    {
+      "name": "review-reply",
+      "description": "Writes replies to online reviews, good and bad, and flags the ones the owner should handle.",
+      "author": "Habakkuk",
+      "source": "github:habakkuk-ai/habakkuk-skills/skills/review-reply@808f5e267dbad64f2d2f2dc8c298b741859471c8",
+      "sha256": "3ce227d95f24685f9d075c29cb51bef85eafde4ed1489136e484c5e430d363a0",
+      "tags": [
+        "reviews",
+        "customers",
+        "reputation"
+      ]
+    },
+    {
+      "name": "weekly-business-report",
+      "description": "Writes a one-page weekly summary: money in and out, customers, open work and what needs a decision.",
+      "author": "Habakkuk",
+      "source": "github:habakkuk-ai/habakkuk-skills/skills/weekly-business-report@808f5e267dbad64f2d2f2dc8c298b741859471c8",
+      "sha256": "9c07961fb5af470496ef1d6178ece1561e6ba04924eb2efea066351bf93d7c3d",
+      "tags": [
+        "reports",
+        "money",
+        "planning"
+      ]
+    }
+  ],
   "plugins": []
 }
