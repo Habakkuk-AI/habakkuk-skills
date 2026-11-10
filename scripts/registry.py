@@ -427,7 +427,12 @@ def cmd_check(args) -> int:
         report.error("index.json", f"does not parse: {e}")
         return 1
     entries = check_index(index, report)
-    listed = {(kind, e["name"]) for kind, e in entries}
+    listed = {
+        (kind, e.get("name"))
+        for kind in KINDS
+        for e in (index.get(kind) if isinstance(index, dict) and isinstance(index.get(kind), list) else [])
+        if isinstance(e, dict)
+    }
     if not report.errors:
         report.ok("index.json", f"{len(entries)} entries, well formed")
 
@@ -611,6 +616,8 @@ def main() -> int:
     serve.set_defaults(run=cmd_serve)
 
     args = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)  # show progress when piped to a log
     return args.run(args)
 
 
