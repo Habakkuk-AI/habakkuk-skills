@@ -7,15 +7,15 @@ A skill is a folder with a `SKILL.md` file: instructions an agent loads before a
 ## Install a skill
 
 ```bash
-habakkuk skills install invoice-chaser
+hk skills install invoice-chaser
 ```
 
-Habakkuk fetches the files, checks them against the hash recorded here, scans them, and shows you what it found before anything is installed. Installed skills start unapproved: read the skill, then run `habakkuk skills approve invoice-chaser`.
+Habakkuk fetches the files, checks them against the hash recorded here, scans them, and shows you what it found before anything is installed. Installed skills start unapproved: read the skill, then run `hk skills approve invoice-chaser`.
 
 If your version of Habakkuk has no built-in registry, install from the folder instead:
 
 ```bash
-habakkuk skills install github:habakkuk-ai/habakkuk-skills/skills/invoice-chaser
+hk skills install github:habakkuk-ai/habakkuk-skills/skills/invoice-chaser
 ```
 
 ## What is here
@@ -51,7 +51,7 @@ Listing a skill here means a maintainer read it and the scan found nothing high 
 
 ## Check the directory yourself
 
-With `habakkuk`, `git` and Python 3.9 or newer:
+With `hk`, `git` and Python 3.9 or newer:
 
 ```bash
 python3 scripts/registry.py check     # what every pull request runs

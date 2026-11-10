@@ -583,7 +583,7 @@ def cmd_serve(args) -> int:
         print("Packages kept in this repository are read from the local git history at their pinned commit.")
         print("\nAdd this to config.yaml in a Habakkuk home (or a scratch one, with HABAKKUK_HOME set):\n")
         print(f"skills:\n  registries:\n    - {{name: local, url: \"{registry.url}\"}}\n")
-        print("Then: habakkuk skills search invoice    habakkuk skills install invoice-chaser")
+        print("Then: hk skills search invoice    hk skills install invoice-chaser")
         print("Ctrl-C stops the server.")
         try:
             registry.server.serve_forever()

@@ -39,8 +39,8 @@ Entries live in `index.json`, in the `skills` list or the `plugins` list, sorted
 
 | Field | Needed | What it is |
 |---|---|---|
-| `name` | yes | What people type after `habakkuk skills install`. The same as the skill's own name |
-| `description` | yes | One line, 200 characters at most. It is shown on the website and in `habakkuk skills search` |
+| `name` | yes | What people type after `hk skills install`. The same as the skill's own name |
+| `description` | yes | One line, 200 characters at most. It is shown on the website and in `hk skills search` |
 | `author` | yes | Your name, or your company's. Shown on the website |
 | `source` | yes | Where the files are. `github:owner/repo/folder@commit` with the full 40-character commit, or an `https` link to a `.zip` or `.tar.gz` that will never change (put a version in the file name) |
 | `sha256` | yes | The tree hash of the files. See the next section |
@@ -54,7 +54,7 @@ The source must hold exactly one skill or plugin. A branch or a tag is not accep
 Habakkuk prints both when it installs. Push your skill, then install it from where it lives:
 
 ```bash
-habakkuk skills install github:ada-example/agent-skills/pdf-forms
+hk skills install github:ada-example/agent-skills/pdf-forms
 ```
 
 ```
@@ -65,11 +65,11 @@ pdf-forms                installed  3f9c1e0d2b7a  ~/.habakkuk/skills/pdf-forms
     files   SKILL.md
 ```
 
-Copy the `commit` line to the end of your `source`, after an `@`, and the `sha256` line into `sha256`. For a plugin the command is `habakkuk plugins install`.
+Copy the `commit` line to the end of your `source`, after an `@`, and the `sha256` line into `sha256`. For a plugin the command is `hk plugins install`.
 
 The tree hash is worked out from the files themselves, not from the download, so it is the same whether the skill comes from GitHub, an archive or a folder on your disk. If you change any file, the hash changes and the entry needs both the new commit and the new hash. When someone installs your skill by name, Habakkuk compares the files it fetched with this hash and installs nothing if they differ.
 
-The install also puts the skill on your own machine, which is a good chance to try it. `habakkuk skills remove pdf-forms` takes it out again.
+The install also puts the skill on your own machine, which is a good chance to try it. `hk skills remove pdf-forms` takes it out again.
 
 ## What the scan rejects
 
@@ -111,7 +111,7 @@ Every pull request runs `scripts/registry.py check` with a fresh build of Habakk
 3. Each folder installs from the checkout, and the scan reports nothing high risk.
 4. Each entry is installed by name, the way a user would: the source resolves, the files match `sha256`, the package's name matches the entry, and the scan reports nothing high risk.
 
-To run the same checks yourself, from the root of this repository, with `habakkuk` installed:
+To run the same checks yourself, from the root of this repository, with `hk` installed:
 
 ```bash
 python3 scripts/registry.py check
@@ -119,7 +119,7 @@ python3 scripts/registry.py check
 
 ## Changing or removing a listing
 
-To publish a new version, push it, install it again to get the new commit and tree hash, and send a pull request that changes `source` and `sha256`. People who already installed the skill get the change with `habakkuk skills update`, which shows them the difference before anything is replaced.
+To publish a new version, push it, install it again to get the new commit and tree hash, and send a pull request that changes `source` and `sha256`. People who already installed the skill get the change with `hk skills update`, which shows them the difference before anything is replaced.
 
 To take a listing down, send a pull request that removes the entry, or open an issue.
 
@@ -144,6 +144,6 @@ git commit -am "index: list new-skill-name" && git push
 
 `pin` points every entry for a folder in this repository at the newest commit that touched the folder and records its tree hash. For a folder that is already listed, plain `python3 scripts/registry.py pin` is enough.
 
-`python3 scripts/registry.py serve` serves the index on localhost, so you can try `habakkuk skills install NAME` against it before anything is published. It prints the two lines to add to `config.yaml`.
+`python3 scripts/registry.py serve` serves the index on localhost, so you can try `hk skills install NAME` against it before anything is published. It prints the two lines to add to `config.yaml`.
 
 The website shows a copy of `index.json`. After the index changes, run `pnpm pull-skills` in the website repository and deploy it.
