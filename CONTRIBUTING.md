@@ -42,12 +42,12 @@ Entries live in `index.json`, in the `skills` list or the `plugins` list, sorted
 | `name` | yes | What people type after `hk skills install`. The same as the skill's own name |
 | `description` | yes | One line, 200 characters at most. It is shown on the website and in `hk skills search` |
 | `author` | yes | Your name, or your company's. Shown on the website |
-| `source` | yes | Where the files are. `github:owner/repo/folder@commit` with the full 40-character commit, or an `https` link to a `.zip` or `.tar.gz` that will never change (put a version in the file name) |
+| `source` | yes | Where the files are: `github:owner/repo/folder@commit`, with the full 40-character commit. The folder (or the repository, if the skill is the whole of it) must have the same name as the entry. Links to archives are not accepted here, because people should be able to read the exact files on GitHub before they install |
 | `sha256` | yes | The tree hash of the files. See the next section |
 | `version` | no | Your own version number, if you keep one |
 | `tags` | no | Up to six lower-case words people might search for |
 
-The source must hold exactly one skill or plugin. A branch or a tag is not accepted for a GitHub source, because both can move. A commit cannot.
+The source must hold exactly one skill or plugin. A branch or a tag is not accepted, because both can move. A commit cannot.
 
 ## Getting the commit and the tree hash
 

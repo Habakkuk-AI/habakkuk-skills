@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     steps:
       # The full history: entries for packages kept here name a commit.
@@ -25,15 +25,12 @@ jobs:
           persist-credentials: false
 
       # Habakkuk itself does the checking, so the directory can never
-      # disagree with what an install would do. Until the engine repository
-      # is public, set the ENGINE_READ_TOKEN secret (read access to it);
-      # pull requests from forks cannot be checked before then.
+      # disagree with what an install would do.
       - uses: actions/checkout@v7
         with:
           repository: habakkuk-ai/habakkuk
           ref: main
           path: .engine
-          token: ${{ secrets.ENGINE_READ_TOKEN || github.token }}
           persist-credentials: false
       - uses: actions/setup-go@v7
         with:

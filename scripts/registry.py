@@ -13,7 +13,10 @@ would do.
 
 The index is the registry format Habakkuk reads (docs/tools/plugins.md in the
 Habakkuk repository). This file adds no fields of its own to it, except
-`author`, which Habakkuk ignores and the website shows.
+`author`, which Habakkuk ignores and the website shows. The directory is
+stricter than the format in one way: every source is a GitHub repository or
+folder at a full commit, ending in the entry's name, so the website can link
+each listing to the exact files a person read.
 """
 
 from __future__ import annotations
@@ -100,12 +103,16 @@ def load_index(root: str) -> dict:
 
 
 def parse_source(source: str):
-    """Returns ("github", owner, repo, path, commit) or ("url", source), else None."""
+    """Returns ("github", owner, repo, path, commit), else None.
+
+    The directory lists only GitHub sources at a full commit. Habakkuk itself
+    also installs a registry entry from an https archive with a hash, but the
+    website links every listing to the exact files a person read, and only a
+    commit on GitHub can be linked to and read in a browser.
+    """
     m = RE_GITHUB.match(source)
     if m:
         return ("github", m[1], m[2], m[3].strip("/"), m[4])
-    if re.match(r"^https://[^\s/]+/\S+$", source) and not re.match(r"^https://(www\.)?github\.com/", source):
-        return ("url", source)
     return None
 
 
@@ -181,13 +188,15 @@ def check_entry(kind: str, entry: dict, where: str, report: Report) -> None:
     if isinstance(source, str) and source.strip():
         parsed = parse_source(source)
         if parsed is None:
-            report.error(
-                where,
-                "source must be github:owner/repo[/path]@<full 40-character commit> "
-                "or an https URL to a .zip, .tar.gz or SKILL.md outside github.com",
-            )
+            report.error(where, "source must be github:owner/repo[/path]@<full 40-character commit>")
         elif in_repo(parsed) and isinstance(name, str) and parsed[3] != f"{kind}/{name}":
             report.error(where, f"a package kept in this repository must be at {kind}/{name}, not {parsed[3] or '/'}")
+        elif isinstance(name, str) and (parsed[3] or parsed[2]).split("/")[-1] != name:
+            report.error(
+                where,
+                f"the source must end in a folder (or be a repository) named {name}, "
+                f"not {(parsed[3] or parsed[2]).split('/')[-1]}",
+            )
 
 
 # --- packages kept in this repository ----------------------------------------
@@ -354,16 +363,21 @@ def install(binary: str, work: str, registry_url: str | None, kind: str, source:
 
 
 class LocalRegistry:
-    """Serves one index document at http://127.0.0.1:<port>/index.json."""
+    """A registry on this machine: the index at /index.json and, beside it,
+    an archive of every package kept in this repository. Habakkuk accepts a
+    plain http source only from a registry that is itself on localhost."""
 
-    def __init__(self, body: bytes, port: int = 0) -> None:
+    def __init__(self, port: int = 0) -> None:
+        routes: dict[str, bytes] = {}
+
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):  # noqa: N802 (the name http.server wants)
-                if self.path.split("?")[0] != "/index.json":
+                body = routes.get(self.path.split("?")[0])
+                if body is None:
                     self.send_error(404)
                     return
                 self.send_response(200)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", "application/json" if self.path.endswith(".json") else "application/gzip")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -371,8 +385,10 @@ class LocalRegistry:
             def log_message(self, *args):
                 pass
 
+        self.routes = routes
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
-        self.url = f"http://127.0.0.1:{self.server.server_address[1]}/index.json"
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.url = self.base + "/index.json"
 
     def start(self) -> "LocalRegistry":
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -383,10 +399,12 @@ class LocalRegistry:
         self.server.server_close()
 
 
-def localized(root: str, index: dict, work: str, report: Report | None, skip_remote: bool = False) -> dict:
+def localized(root: str, index: dict, registry: LocalRegistry, report: Report | None, skip_remote: bool = False) -> dict:
     """A copy of the index in which every package kept in this repository is
-    read from the local git history at its pinned commit, so it installs
-    before that commit is on GitHub. Other sources are left as they are."""
+    served by the local registry as an archive of its folder at its pinned
+    commit, taken from the local git history, so it installs before that
+    commit is on GitHub. The entry keeps its sha256, so Habakkuk still
+    checks the files against the hash. Other sources are left as they are."""
     out = {"version": index.get("version", 1)}
     for kind in KINDS:
         out[kind] = []
@@ -396,18 +414,20 @@ def localized(root: str, index: dict, work: str, report: Report | None, skip_rem
             parsed = parse_source(entry["source"])
             copy = dict(entry)
             if in_repo(parsed):
-                commit, rel = parsed[4], parsed[3]
-                dest = tempfile.mkdtemp(prefix="pin-", dir=work)
-                try:
-                    copy["source"] = materialize(root, commit, rel, dest)
-                except (RuntimeError, tarfile.TarError) as e:
+                commit, rel, name = parsed[4], parsed[3], entry.get("name")
+                p = git(root, "archive", "--format=tar.gz", f"--prefix={name}/", f"{commit}:{rel}")
+                if p.returncode != 0:
                     if report:
+                        why = p.stderr.decode(errors="replace").strip() or "git archive failed"
                         report.error(
-                            f"index.json {kind}/{entry.get('name')}",
-                            f"commit {commit[:12]} does not hold {rel} in this checkout ({e}); "
+                            f"index.json {kind}/{name}",
+                            f"commit {commit[:12]} does not hold {rel} in this checkout ({why}); "
                             "fetch the full history, or pin again",
                         )
                     continue
+                route = f"/pkg/{kind}/{name}.tar.gz"
+                registry.routes[route] = p.stdout
+                copy["source"] = registry.base + route
             elif skip_remote:
                 continue
             out[kind].append(copy)
@@ -462,8 +482,10 @@ def cmd_check(args) -> int:
 
         # Every entry, by registry name, exactly as a user would install it.
         print("installs by registry name")
-        served = localized(root, index, work, report, skip_remote=args.offline)
-        registry = LocalRegistry(json.dumps(served).encode()).start()
+        registry = LocalRegistry()
+        served = localized(root, index, registry, report, skip_remote=args.offline)
+        registry.routes["/index.json"] = json.dumps(served).encode()
+        registry.start()
         try:
             for kind, entry in entries:
                 name, where = entry["name"], f"index.json {kind}/{entry['name']}"
@@ -572,25 +594,26 @@ def cmd_pin(args) -> int:
 def cmd_serve(args) -> int:
     root = os.path.abspath(args.root)
     index = load_index(root)
-    with tempfile.TemporaryDirectory(prefix="registry-serve-") as work:
-        report = Report()
-        served = localized(root, index, work, report)
-        if report.errors:
-            return 1
-        registry = LocalRegistry(json.dumps(served, indent=2).encode(), args.port)
-        count = sum(len(served[k]) for k in KINDS)
-        print(f"Serving {count} entries at {registry.url}")
-        print("Packages kept in this repository are read from the local git history at their pinned commit.")
-        print("\nAdd this to config.yaml in a Habakkuk home (or a scratch one, with HABAKKUK_HOME set):\n")
-        print(f"skills:\n  registries:\n    - {{name: local, url: \"{registry.url}\"}}\n")
-        print("Then: hk skills search invoice    hk skills install invoice-chaser")
-        print("Ctrl-C stops the server.")
-        try:
-            registry.server.serve_forever()
-        except KeyboardInterrupt:
-            print()
-        finally:
-            registry.server.server_close()
+    report = Report()
+    registry = LocalRegistry(args.port)
+    served = localized(root, index, registry, report)
+    if report.errors:
+        registry.server.server_close()
+        return 1
+    registry.routes["/index.json"] = json.dumps(served, indent=2).encode()
+    count = sum(len(served[k]) for k in KINDS)
+    print(f"Serving {count} entries at {registry.url}")
+    print("Packages kept in this repository are served from the local git history at their pinned commit.")
+    print("\nAdd this to config.yaml in a Habakkuk home (or a scratch one, with HABAKKUK_HOME set):\n")
+    print(f"skills:\n  registries:\n    - {{name: local, url: \"{registry.url}\"}}\n")
+    print("Then: hk skills search invoice    hk skills install invoice-chaser")
+    print("Ctrl-C stops the server.")
+    try:
+        registry.server.serve_forever()
+    except KeyboardInterrupt:
+        print()
+    finally:
+        registry.server.server_close()
     return 0
 
 
