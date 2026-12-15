@@ -10,9 +10,9 @@ A skill is a folder with a `SKILL.md` file: instructions an agent loads before a
 hk skills install invoice-chaser
 ```
 
-Habakkuk fetches the files, checks them against the hash recorded here, scans them, and shows you what it found before anything is installed. Installed skills start unapproved: read the skill, then run `hk skills approve invoice-chaser`.
+Habakkuk fetches the files, checks them against the hash recorded here, scans them, and shows you what it found before anything is installed. Your agent is offered a skill without scripts right away, with a caution in front of it. One that ships a script stays off until you approve it. Read the skill, then run `hk skills approve invoice-chaser`.
 
-If your version of Habakkuk has no built-in registry, install from the folder instead:
+This works on Habakkuk 0.3.0 and newer. On an older version, install from the folder instead:
 
 ```bash
 hk skills install github:habakkuk-ai/habakkuk-skills/skills/invoice-chaser
